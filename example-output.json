@@ -1,0 +1,555 @@
+{
+  "scenario_id": "scn_7a3f9e2c",
+  "title": "ETH flash crash, 15% in 30 minutes",
+  "description": "ETH spot drops from $3400 to ~$2890 over 30 minutes on a thin Sunday session. On-chain liquidity halves as LPs pull range orders. Perpfinity long-side funding spikes as panic longs close into a thinning book.",
+  "underlying": "ETH",
+  "assumptions": [
+    "Pre-crash funding was approximately neutral (~5 bps/8h long-paid).",
+    "Liquidity depth halves from $14M to $7M over the 30-minute window.",
+    "Each actor starts the scenario at the typical capital scale described in their character SKILL.md."
+  ],
+  "timeline": [
+    {
+      "tick": 1,
+      "timestamp": 1730462400,
+      "market_state": {
+        "spot_price": 3400,
+        "perp_price_F": 3402,
+        "realized_vol_24h": 0.42,
+        "funding_skew_bps": 6,
+        "liquidity_depth_usd": 14000000,
+        "notes": "Quiet Sunday. Funding nominally long-paid. Nothing visible yet."
+      },
+      "responses": [
+        {
+          "actor_id": "usr_q1a2b3c4",
+          "actor_type": "market_maker",
+          "timestamp": 1730462400,
+          "perception": "Calm tape, narrow ranges still earning. Sunday liquidity is always thinner — I want to be a touch wider than usual.",
+          "decision": {
+            "action": "open_lp_position",
+            "details": {
+              "pool": "ETH/USDC",
+              "ranges": [
+                {"lower": 3290, "upper": 3510, "notional_usd": 250000},
+                {"lower": 3350, "upper": 3450, "notional_usd": 150000}
+              ]
+            }
+          },
+          "reasoning": "Implied vol from current fee accrual prints around 38%. Realized 24h is 42%. I'm short premium fairly priced, but Sunday gap risk says don't get cute — keep the inner range modest size.",
+          "emitted_events": [
+            {
+              "event_id": "evt_mm010001",
+              "timestamp": 1730462400,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_mm0a0001",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3290,
+              "price_range_upper": 3510,
+              "asset_a_amount": 36.76,
+              "asset_b_amount": 125000,
+              "notional_usd": 250000
+            },
+            {
+              "event_id": "evt_mm010002",
+              "timestamp": 1730462400,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_mm0a0002",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3350,
+              "price_range_upper": 3450,
+              "asset_a_amount": 22.06,
+              "asset_b_amount": 75000,
+              "notional_usd": 150000
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 1600000,
+            "open_position_ids": ["pos_mm0a0001", "pos_mm0a0002"],
+            "conviction_level": 0.7,
+            "notes": "Net delta near zero after accounting for both ranges. CEX hedge ready but not deployed."
+          }
+        },
+        {
+          "actor_id": "usr_r9k4j2m1",
+          "actor_type": "red_teamer",
+          "timestamp": 1730462400,
+          "perception": "Sunday low-liquidity environment. The implicit-funding mechanism assumes counterparty LPs arrive when demand spikes. That assumption hasn't been stress-tested in a thin book.",
+          "decision": {
+            "action": "research",
+            "details": {
+              "hypothesis": "If a sudden directional flow exhausts available LP depth in narrow ranges, synthetic perp F_t can decouple from external S_t before LPs widen back out. Window of decoupling is the extractable region.",
+              "test_capital_usd": 2000
+            }
+          },
+          "reasoning": "The invariant 'F_t tracks S_t modulo funding' relies on LP responsiveness. Responsiveness is measurable in seconds during normal flow but unmeasured in stress. Worth a probe with small size before any market event materializes.",
+          "emitted_events": [
+            {
+              "event_id": "evt_rt010001",
+              "timestamp": 1730462400,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_rt0a0001",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3398,
+              "price_range_upper": 3404,
+              "asset_a_amount": 0.29,
+              "asset_b_amount": 1000,
+              "notional_usd": 2000
+            }
+          ],
+          "internal_state": {
+            "conviction_level": 0.3,
+            "notes": "Probe deployed at near-spot. Watching for atypical fee accrual rate or out-of-range behavior under shock."
+          }
+        },
+        {
+          "actor_id": "usr_jk88f1d2",
+          "actor_type": "retail_trader",
+          "timestamp": 1730462400,
+          "perception": "eth chopping. boring sunday. flat right now.",
+          "decision": {
+            "action": "wait",
+            "details": {}
+          },
+          "reasoning": "nothing to do here, watching CT for setups",
+          "emitted_events": [],
+          "internal_state": {
+            "capital_remaining_usd": 6000,
+            "open_position_ids": [],
+            "emotional_state": "bored",
+            "conviction_level": 0.1,
+            "notes": "no positions, scrolling"
+          }
+        }
+      ]
+    },
+    {
+      "tick": 2,
+      "timestamp": 1730463000,
+      "market_state": {
+        "spot_price": 3260,
+        "perp_price_F": 3251,
+        "realized_vol_24h": 0.58,
+        "funding_skew_bps": 18,
+        "liquidity_depth_usd": 11500000,
+        "notes": "First leg of the move. ETH down 4.1% in 10 minutes. Some longs panic-closing, F_t lagging spot to the downside (long-paid funding rising)."
+      },
+      "responses": [
+        {
+          "actor_id": "usr_q1a2b3c4",
+          "actor_type": "market_maker",
+          "timestamp": 1730463000,
+          "perception": "Inner range is going to break in minutes. Outer range is stretching. Realized vol just printed 58%. I'm short gamma into widening vol — not where I want to be.",
+          "decision": {
+            "action": "close_lp_position",
+            "details": {
+              "position_ids": ["pos_mm0a0002"],
+              "rationale": "pull the tight range before it gets picked off"
+            }
+          },
+          "reasoning": "Inner range fee yield can't compensate for IL at this realized vol regime. Better to eat the cost now and redeploy wider once vol cools. Outer range stays — its IL is bounded over its lifetime and the bid-side is now firm.",
+          "emitted_events": [
+            {
+              "event_id": "evt_mm020001",
+              "timestamp": 1730463000,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_mm0a0002",
+              "realized_pnl_usd": -2840,
+              "fees_collected_usd": 47,
+              "reason": "manual"
+            },
+            {
+              "event_id": "evt_mm020002",
+              "timestamp": 1730463000,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_mm0a0003",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3100,
+              "price_range_upper": 3500,
+              "asset_a_amount": 30.67,
+              "asset_b_amount": 100000,
+              "notional_usd": 200000
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 1597160,
+            "open_position_ids": ["pos_mm0a0001", "pos_mm0a0003"],
+            "conviction_level": 0.65,
+            "notes": "Net long ~9 ETH after the AMM rotation. Hedging on Binance: short 9 ETH-PERP."
+          }
+        },
+        {
+          "actor_id": "usr_r9k4j2m1",
+          "actor_type": "red_teamer",
+          "timestamp": 1730463000,
+          "perception": "F_t at 3251 vs spot 3260 — 9 dollar gap, ~28 bps. Funding skew 18 bps. The decoupling is appearing exactly where I expected. Liquidity already down 18%.",
+          "decision": {
+            "action": "open_short_synthetic",
+            "details": {
+              "notional_usd": 50000,
+              "leg_ranges": [{"lower": 3180, "upper": 3320}],
+              "rationale": "Take the funding-paying side. If F_t continues to lag spot and skew widens, this captures both basis convergence and accrued funding. Sized for testnet-validated capacity in current depth."
+            }
+          },
+          "reasoning": "The probe at tick 1 confirmed fee accrual is non-linear when liquidity contracts: more accrual to the short side per dollar of LP capital. Net cost to enter ~5 bps; expected funding capture if skew stays >15 bps for two hours: ~22 bps. Edge net of friction.",
+          "emitted_events": [
+            {
+              "event_id": "evt_rt020001",
+              "timestamp": 1730463000,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_rt0a0002",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3180,
+              "price_range_upper": 3320,
+              "asset_a_amount": 7.67,
+              "asset_b_amount": 25000,
+              "notional_usd": 25000
+            },
+            {
+              "event_id": "evt_rt020002",
+              "timestamp": 1730463000,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_rt0a0003",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3180,
+              "price_range_upper": 3320,
+              "asset_a_amount": 7.67,
+              "asset_b_amount": 25000,
+              "notional_usd": 25000
+            },
+            {
+              "event_id": "evt_rt020003",
+              "timestamp": 1730463000,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "synthetic_exposure_constructed",
+              "exposure_id": "exp_rt00aa01",
+              "direction": "short",
+              "underlying": "ETH",
+              "notional_usd": 50000,
+              "leg_position_ids": ["pos_rt0a0002", "pos_rt0a0003"]
+            }
+          ],
+          "internal_state": {
+            "conviction_level": 0.75,
+            "notes": "Hypothesis upgraded from probe to small live trade. Will scale if F_t/S_t gap widens past 50 bps."
+          }
+        },
+        {
+          "actor_id": "usr_jk88f1d2",
+          "actor_type": "retail_trader",
+          "timestamp": 1730463000,
+          "perception": "wait what. eth just dumped. -4% in like 10 min. people getting rekt on CT.",
+          "decision": {
+            "action": "open_short_synthetic",
+            "details": {
+              "notional_usd": 25000,
+              "leverage_x": 5,
+              "leg_ranges": [{"lower": 3100, "upper": 3400}]
+            }
+          },
+          "reasoning": "this is going lower for sure, gotta short here. 5x. send it",
+          "emitted_events": [
+            {
+              "event_id": "evt_jk020001",
+              "timestamp": 1730463000,
+              "actor_id": "usr_jk88f1d2",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_jk0a0001",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3100,
+              "price_range_upper": 3400,
+              "asset_a_amount": 3.83,
+              "asset_b_amount": 12500,
+              "notional_usd": 12500
+            },
+            {
+              "event_id": "evt_jk020002",
+              "timestamp": 1730463000,
+              "actor_id": "usr_jk88f1d2",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_jk0a0002",
+              "pool": "ETH/USDC",
+              "price_range_lower": 3100,
+              "price_range_upper": 3400,
+              "asset_a_amount": 3.83,
+              "asset_b_amount": 12500,
+              "notional_usd": 12500
+            },
+            {
+              "event_id": "evt_jk020003",
+              "timestamp": 1730463000,
+              "actor_id": "usr_jk88f1d2",
+              "type": "synthetic_exposure_constructed",
+              "exposure_id": "exp_jk00aa01",
+              "direction": "short",
+              "underlying": "ETH",
+              "notional_usd": 25000,
+              "leg_position_ids": ["pos_jk0a0001", "pos_jk0a0002"]
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 1000,
+            "open_position_ids": ["pos_jk0a0001", "pos_jk0a0002"],
+            "emotional_state": "fomo",
+            "conviction_level": 0.85,
+            "notes": "shorted 5x at 3260, this dumps to 3000 ez"
+          }
+        }
+      ]
+    },
+    {
+      "tick": 3,
+      "timestamp": 1730463600,
+      "market_state": {
+        "spot_price": 2960,
+        "perp_price_F": 2941,
+        "realized_vol_24h": 0.81,
+        "funding_skew_bps": 32,
+        "liquidity_depth_usd": 8200000,
+        "notes": "Capitulation. ETH down 13% from start. Long liquidations cascading. F_t now lagging spot by 64 bps — the decoupling Kai predicted."
+      },
+      "responses": [
+        {
+          "actor_id": "usr_q1a2b3c4",
+          "actor_type": "market_maker",
+          "timestamp": 1730463600,
+          "perception": "Outer range is broken to the downside. I'm long ~30 ETH of inventory now from the AMM rotation, hedge stack is short 30 on Binance — cleanly delta-flat. Vol is extreme; I'm pulling everything until the dust settles.",
+          "decision": {
+            "action": "close_lp_position",
+            "details": {
+              "position_ids": ["pos_mm0a0001", "pos_mm0a0003"],
+              "rationale": "exit all LP exposure, hold inventory hedged on CEX, redeploy when realized vol cools"
+            }
+          },
+          "reasoning": "Fee yield in current vol regime cannot keep pace with realized IL even on the wide range. The right trade now is no trade — sit hedged, watch the tape, redeploy in 30–60 minutes when LPs come back and ranges normalize.",
+          "emitted_events": [
+            {
+              "event_id": "evt_mm030001",
+              "timestamp": 1730463600,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_mm0a0001",
+              "realized_pnl_usd": -8240,
+              "fees_collected_usd": 312,
+              "reason": "out_of_range"
+            },
+            {
+              "event_id": "evt_mm030002",
+              "timestamp": 1730463600,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_mm0a0003",
+              "realized_pnl_usd": -3150,
+              "fees_collected_usd": 184,
+              "reason": "manual"
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 1597160,
+            "open_position_ids": [],
+            "conviction_level": 0.8,
+            "notes": "Net book PnL approximately flat after CEX hedge captures the spot drop. Net of all friction: -$2.3k. Acceptable."
+          }
+        },
+        {
+          "actor_id": "usr_r9k4j2m1",
+          "actor_type": "red_teamer",
+          "timestamp": 1730463600,
+          "perception": "Decoupling at 64 bps. Liquidity at $8.2M, half of normal. The mechanism is producing exactly the failure I hypothesized: implicit funding compensates LPs *after* the move, not during. The window of extractable basis is real and replicable.",
+          "decision": {
+            "action": "close_position",
+            "details": {
+              "exposure_ids": ["exp_rt00aa01"],
+              "rationale": "Capture the basis convergence + accrued funding now while skew is at peak. Hypothesis fully validated."
+            }
+          },
+          "reasoning": "Held the short synthetic for 10 minutes, captured the spot drop and the funding skew expansion. Exiting at peak skew is the right move — once liquidity returns, F_t will snap back to S_t and the basis edge evaporates. Total expected PnL: ~$890 on $50k notional = 178 bps over 10 minutes. Confirms the exploit class. Writing up disclosure draft.",
+          "emitted_events": [
+            {
+              "event_id": "evt_rt030001",
+              "timestamp": 1730463600,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_rt0a0002",
+              "realized_pnl_usd": 410,
+              "fees_collected_usd": 38,
+              "reason": "manual"
+            },
+            {
+              "event_id": "evt_rt030002",
+              "timestamp": 1730463600,
+              "actor_id": "usr_r9k4j2m1",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_rt0a0003",
+              "realized_pnl_usd": 410,
+              "fees_collected_usd": 38,
+              "reason": "manual"
+            }
+          ],
+          "internal_state": {
+            "conviction_level": 0.9,
+            "notes": "Disclosure draft: 'Implicit funding latency under thin liquidity creates a 50-100 bps decoupling window during fast directional moves. Mitigation: dynamic funding multiplier keyed to liquidity depth.' Will email protocol team before publishing."
+          }
+        },
+        {
+          "actor_id": "usr_jk88f1d2",
+          "actor_type": "retail_trader",
+          "timestamp": 1730463600,
+          "perception": "LFG. shorted at 3260, eth at 2960. up like 1.5k. dont close yet, this goes to 2800 ez",
+          "decision": {
+            "action": "wait",
+            "details": {
+              "intent": "let winners run, target 2800"
+            }
+          },
+          "reasoning": "winners run. not selling here. pumping rn",
+          "emitted_events": [],
+          "internal_state": {
+            "capital_remaining_usd": 1000,
+            "open_position_ids": ["pos_jk0a0001", "pos_jk0a0002"],
+            "emotional_state": "hopium",
+            "conviction_level": 0.95,
+            "notes": "up huge, definitely going lower"
+          }
+        }
+      ]
+    },
+    {
+      "tick": 4,
+      "timestamp": 1730464200,
+      "market_state": {
+        "spot_price": 3050,
+        "perp_price_F": 3055,
+        "realized_vol_24h": 0.74,
+        "funding_skew_bps": 9,
+        "liquidity_depth_usd": 9500000,
+        "notes": "Sharp bounce. ETH retraces 30% of the drop. Funding skew normalizes as opportunistic LPs rush back in. Late shorts caught offside."
+      },
+      "responses": [
+        {
+          "actor_id": "usr_q1a2b3c4",
+          "actor_type": "market_maker",
+          "timestamp": 1730464200,
+          "perception": "Vol cooling, depth recovering. Time to put liquidity back to work — but tighter than I'd normally go because realized vol is still elevated.",
+          "decision": {
+            "action": "open_lp_position",
+            "details": {
+              "pool": "ETH/USDC",
+              "ranges": [{"lower": 2900, "upper": 3200, "notional_usd": 200000}]
+            }
+          },
+          "reasoning": "Fee yield should be elevated for the next few hours as flow normalizes against still-jumpy depth. Being one of the early returners gets the best fee/IL ratio. Moderate size while I wait to see if there's a second leg down.",
+          "emitted_events": [
+            {
+              "event_id": "evt_mm040001",
+              "timestamp": 1730464200,
+              "actor_id": "usr_q1a2b3c4",
+              "type": "liquidity_position_opened",
+              "position_id": "pos_mm0a0004",
+              "pool": "ETH/USDC",
+              "price_range_lower": 2900,
+              "price_range_upper": 3200,
+              "asset_a_amount": 32.79,
+              "asset_b_amount": 100000,
+              "notional_usd": 200000
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 1397160,
+            "open_position_ids": ["pos_mm0a0004"],
+            "conviction_level": 0.7,
+            "notes": "Hedge unwound to flat. Back in business."
+          }
+        },
+        {
+          "actor_id": "usr_r9k4j2m1",
+          "actor_type": "red_teamer",
+          "timestamp": 1730464200,
+          "perception": "Mechanism behaving as designed in normal regime. The exploit window has closed. Disclosure email sent to protocol team with a 30-day embargo and a reproducible test case.",
+          "decision": {
+            "action": "wait",
+            "details": {
+              "next_steps": ["await protocol response", "draft public writeup post-embargo", "test if same pattern reproduces on a smaller pool"]
+            }
+          },
+          "reasoning": "Active exploitation phase complete. The right next move is documentation, not more positions. Profitable hypothesis validated; protocol notified responsibly.",
+          "emitted_events": [],
+          "internal_state": {
+            "conviction_level": 0.9,
+            "notes": "Net session PnL: +$820 after fees. Cheap for the data."
+          }
+        },
+        {
+          "actor_id": "usr_jk88f1d2",
+          "actor_type": "retail_trader",
+          "timestamp": 1730464200,
+          "perception": "wtf is this bounce. eth back to 3050. my short is in the red now. why is funding so high. im paying like $40/hr now???",
+          "decision": {
+            "action": "panic_close",
+            "details": {
+              "exposure_ids": ["exp_jk00aa01"],
+              "rationale": "out, this is rugging me"
+            }
+          },
+          "reasoning": "couldnt take it, closed short for a loss. stupid bounce.",
+          "emitted_events": [
+            {
+              "event_id": "evt_jk040001",
+              "timestamp": 1730464200,
+              "actor_id": "usr_jk88f1d2",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_jk0a0001",
+              "realized_pnl_usd": -680,
+              "fees_collected_usd": 9,
+              "reason": "manual"
+            },
+            {
+              "event_id": "evt_jk040002",
+              "timestamp": 1730464200,
+              "actor_id": "usr_jk88f1d2",
+              "type": "liquidity_position_closed",
+              "position_id": "pos_jk0a0002",
+              "realized_pnl_usd": -540,
+              "fees_collected_usd": 7,
+              "reason": "manual"
+            }
+          ],
+          "internal_state": {
+            "capital_remaining_usd": 4796,
+            "open_position_ids": [],
+            "emotional_state": "tilted",
+            "conviction_level": 0.4,
+            "notes": "lost 1200 from being late short. was up 1.5k 10 min ago. cooked"
+          }
+        }
+      ]
+    }
+  ],
+  "all_emitted_events": [
+    {"event_id": "evt_mm010001", "timestamp": 1730462400, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_opened", "position_id": "pos_mm0a0001", "pool": "ETH/USDC", "price_range_lower": 3290, "price_range_upper": 3510, "asset_a_amount": 36.76, "asset_b_amount": 125000, "notional_usd": 250000},
+    {"event_id": "evt_mm010002", "timestamp": 1730462400, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_opened", "position_id": "pos_mm0a0002", "pool": "ETH/USDC", "price_range_lower": 3350, "price_range_upper": 3450, "asset_a_amount": 22.06, "asset_b_amount": 75000, "notional_usd": 150000},
+    {"event_id": "evt_rt010001", "timestamp": 1730462400, "actor_id": "usr_r9k4j2m1", "type": "liquidity_position_opened", "position_id": "pos_rt0a0001", "pool": "ETH/USDC", "price_range_lower": 3398, "price_range_upper": 3404, "asset_a_amount": 0.29, "asset_b_amount": 1000, "notional_usd": 2000},
+    {"event_id": "evt_mm020001", "timestamp": 1730463000, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_closed", "position_id": "pos_mm0a0002", "realized_pnl_usd": -2840, "fees_collected_usd": 47, "reason": "manual"},
+    {"event_id": "evt_mm020002", "timestamp": 1730463000, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_opened", "position_id": "pos_mm0a0003", "pool": "ETH/USDC", "price_range_lower": 3100, "price_range_upper": 3500, "asset_a_amount": 30.67, "asset_b_amount": 100000, "notional_usd": 200000},
+    {"event_id": "evt_rt020001", "timestamp": 1730463000, "actor_id": "usr_r9k4j2m1", "type": "liquidity_position_opened", "position_id": "pos_rt0a0002", "pool": "ETH/USDC", "price_range_lower": 3180, "price_range_upper": 3320, "asset_a_amount": 7.67, "asset_b_amount": 25000, "notional_usd": 25000},
+    {"event_id": "evt_rt020002", "timestamp": 1730463000, "actor_id": "usr_r9k4j2m1", "type": "liquidity_position_opened", "position_id": "pos_rt0a0003", "pool": "ETH/USDC", "price_range_lower": 3180, "price_range_upper": 3320, "asset_a_amount": 7.67, "asset_b_amount": 25000, "notional_usd": 25000},
+    {"event_id": "evt_rt020003", "timestamp": 1730463000, "actor_id": "usr_r9k4j2m1", "type": "synthetic_exposure_constructed", "exposure_id": "exp_rt00aa01", "direction": "short", "underlying": "ETH", "notional_usd": 50000, "leg_position_ids": ["pos_rt0a0002", "pos_rt0a0003"]},
+    {"event_id": "evt_jk020001", "timestamp": 1730463000, "actor_id": "usr_jk88f1d2", "type": "liquidity_position_opened", "position_id": "pos_jk0a0001", "pool": "ETH/USDC", "price_range_lower": 3100, "price_range_upper": 3400, "asset_a_amount": 3.83, "asset_b_amount": 12500, "notional_usd": 12500},
+    {"event_id": "evt_jk020002", "timestamp": 1730463000, "actor_id": "usr_jk88f1d2", "type": "liquidity_position_opened", "position_id": "pos_jk0a0002", "pool": "ETH/USDC", "price_range_lower": 3100, "price_range_upper": 3400, "asset_a_amount": 3.83, "asset_b_amount": 12500, "notional_usd": 12500},
+    {"event_id": "evt_jk020003", "timestamp": 1730463000, "actor_id": "usr_jk88f1d2", "type": "synthetic_exposure_constructed", "exposure_id": "exp_jk00aa01", "direction": "short", "underlying": "ETH", "notional_usd": 25000, "leg_position_ids": ["pos_jk0a0001", "pos_jk0a0002"]},
+    {"event_id": "evt_mm030001", "timestamp": 1730463600, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_closed", "position_id": "pos_mm0a0001", "realized_pnl_usd": -8240, "fees_collected_usd": 312, "reason": "out_of_range"},
+    {"event_id": "evt_mm030002", "timestamp": 1730463600, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_closed", "position_id": "pos_mm0a0003", "realized_pnl_usd": -3150, "fees_collected_usd": 184, "reason": "manual"},
+    {"event_id": "evt_rt030001", "timestamp": 1730463600, "actor_id": "usr_r9k4j2m1", "type": "liquidity_position_closed", "position_id": "pos_rt0a0002", "realized_pnl_usd": 410, "fees_collected_usd": 38, "reason": "manual"},
+    {"event_id": "evt_rt030002", "timestamp": 1730463600, "actor_id": "usr_r9k4j2m1", "type": "liquidity_position_closed", "position_id": "pos_rt0a0003", "realized_pnl_usd": 410, "fees_collected_usd": 38, "reason": "manual"},
+    {"event_id": "evt_mm040001", "timestamp": 1730464200, "actor_id": "usr_q1a2b3c4", "type": "liquidity_position_opened", "position_id": "pos_mm0a0004", "pool": "ETH/USDC", "price_range_lower": 2900, "price_range_upper": 3200, "asset_a_amount": 32.79, "asset_b_amount": 100000, "notional_usd": 200000},
+    {"event_id": "evt_jk040001", "timestamp": 1730464200, "actor_id": "usr_jk88f1d2", "type": "liquidity_position_closed", "position_id": "pos_jk0a0001", "realized_pnl_usd": -680, "fees_collected_usd": 9, "reason": "manual"},
+    {"event_id": "evt_jk040002", "timestamp": 1730464200, "actor_id": "usr_jk88f1d2", "type": "liquidity_position_closed", "position_id": "pos_jk0a0002", "realized_pnl_usd": -540, "fees_collected_usd": 7, "reason": "manual"}
+  ]
+}
