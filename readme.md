@@ -33,28 +33,31 @@ Output schema: [output-schema.md](output-schema.md). Example output: [example-ou
 User-level (available across all projects):
 
 ```bash
-mkdir -p ~/.claude/skills/perpfinity-scenario
-cp -r ./* ~/.claude/skills/perpfinity-scenario/
+git clone https://github.com/achiko/Perpfinity.git ~/.claude/skills/perpfinity-scenario
 ```
 
 Project-level (scoped to one repo):
 
 ```bash
-mkdir -p .claude/skills/perpfinity-scenario
-cp -r /path/to/HypotheticalProtocol/* .claude/skills/perpfinity-scenario/
+git clone https://github.com/achiko/Perpfinity.git .claude/skills/perpfinity-scenario
 ```
 
 Restart Claude Code (or run `/skills` to verify it loaded). Trigger by asking for a scenario:
 
 > "Simulate ETH flash-crashing 15% in 30 minutes on Perpfinity, with retail trader, market maker, and red teamer."
 
+Update later with:
+
+```bash
+git -C ~/.claude/skills/perpfinity-scenario pull
+```
+
 ### Codex CLI
 
 Codex doesn't have a built-in skill loader, so wire it in via `AGENTS.md`:
 
 ```bash
-mkdir -p ~/.codex/skills/perpfinity-scenario
-cp -r ./* ~/.codex/skills/perpfinity-scenario/
+git clone https://github.com/achiko/Perpfinity.git ~/.codex/skills/perpfinity-scenario
 ```
 
 Then add to your project's `AGENTS.md` (or `~/.codex/AGENTS.md` for global):

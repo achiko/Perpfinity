@@ -1,5 +1,5 @@
 ---
-name: PerpfinityProtocol-scenario
+name: Perpfinity
 description: Run a Perpfinity protocol scenario — a market situation or sequence of events — through a roster of actor characters, producing each actor's in-character reactions over time. Use this skill whenever the user wants to simulate, stage, role-play, or stress-test a Perpfinity protocol situation involving multiple actors. Triggers on phrases like "simulate the scenario where", "what happens on Perpfinity when", "run a scenario", "stage a situation", "show me how different users react to", "play out the flash crash on Perpfinity", "simulation with retail and quant on Perpfinity". Also triggers when the user wants mock data for a points system, analytics layer, or testing — because mock data is the byproduct of running scenarios. Use this skill whenever multi-actor protocol simulation is needed.
 ---
 
